@@ -123,6 +123,7 @@ model Registration {
   answers    Json
   createdAt  DateTime       @default(now())
 
+  @@unique([eventId, email]) // one registration per email per event
   @@index([eventId, createdAt])
   @@index([ticketId])
 }

@@ -20,7 +20,14 @@ export const SECTION_LABEL: Record<SectionType, string> = {
 };
 
 const str = (max: number) => z.string().trim().max(max).default("");
-const url = z.string().trim().max(500).default("");
+// Links and image sources end up in href/src on the public page, so only allow
+// http(s) links and our own uploads. This blocks "javascript:" links (stored XSS).
+const url = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => v === "" || /^https?:\/\//i.test(v) || /^\/uploads\/[\w.-]+$/.test(v), "Links must start with https://")
+  .default("");
 
 const base = { id: z.string().min(1).max(40), title: str(80), hidden: z.boolean().default(false) };
 

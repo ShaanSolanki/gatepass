@@ -68,7 +68,8 @@ export async function createEvent(_: ActionState, fd: FormData): Promise<ActionS
   const event = await db.event.create({
     data: {
       orgId: org.id,
-      slug: await uniqueSlug(`${d.name} ${d.date.slice(0, 4)}`),
+      // "TechFest" on 2027-02-14 -> techfest-2027; a name that already has the year keeps it once.
+      slug: await uniqueSlug(d.name.includes(d.date.slice(0, 4)) ? d.name : `${d.name} ${d.date.slice(0, 4)}`),
       ...d,
       date: new Date(`${d.date}T00:00:00.000Z`),
       onlineUrl: d.onlineUrl || null,
