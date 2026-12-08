@@ -24,7 +24,7 @@ The seed creates one live event with a full page and 46 registrations (`/event/a
 | Auth | bcrypt + signed JWT in an httpOnly cookie (`jose`) | Small and easy to explain. The cookie only carries the org id; every request reloads the org, so a deactivated org loses access immediately. |
 | Validation | zod on the server, one shared validator for registrations | The same `validateAnswers` function runs in the browser (instant errors) and in the server action (the check that counts). |
 | Email | Nodemailer over SMTP | Works with Gmail, Mailtrap or Resend SMTP. Without SMTP settings, emails print to the server log so the app runs with zero setup. |
-| Files | Local disk under `public/uploads` | Enough for the assignment. In production this would be S3 or Cloudinary; uploads go through one function (`src/lib/upload.ts`), so that is a one-file change. |
+| Files | Images stored in Postgres (`Upload` table), served from `/files/[id]` with long cache headers | Keeps the app stateless, so it deploys to Vercel (no disk) with only a database. The real file signature is checked, not just the browser's type. For heavy traffic this moves to S3/Cloudinary; uploads go through one function (`src/lib/upload.ts`). |
 | Styling | Tailwind with custom tokens | See [DESIGN.md](DESIGN.md). |
 | Tests | Vitest | Validation, seat availability and page-config safety rules. |
 
@@ -83,11 +83,18 @@ To send real emails, fill in the `SMTP_*` values in `.env`. Otherwise the confir
 
 **Server-side access control.** The middleware only bounces logged-out users. The real check is in every page and action: `requireOwnedEvent(id)` loads the event with `where: { id, orgId }`. Changing an id in the URL gives a 404. The CSV route does the same check itself.
 
-**The landing page is one JSON document.** `Event.page` holds the layout, theme and an ordered list of typed sections, validated by a zod schema (`src/lib/page.ts`). New section types need no migration. The same `EventPage` component renders the public page, the preview and the builder's live preview, so they cannot drift apart. Links and image URLs must be `https://` or our own `/uploads/`, which blocks `javascript:` links (stored XSS).
+**The landing page is one JSON document.** `Event.page` holds the layout, theme and an ordered list of typed sections, validated by a zod schema (`src/lib/page.ts`). New section types need no migration. The same `EventPage` component renders the public page, the preview and the builder's live preview, so they cannot drift apart. Links and image URLs must be `https://` or our own `/files/`, which blocks `javascript:` links (stored XSS).
 
 **Form edits never break old registrations.** Answers are stored as `[{ fieldId, label, type, value }]`. Deleting or renaming a field later does not touch what people already submitted; removed fields still appear in their record and in the CSV as "(removed field)".
 
 **CSV export** prefixes cells that start with `=`, `+`, `-` or `@` so a registrant cannot plant a spreadsheet formula, and adds a UTF-8 BOM so Excel shows names in Indian languages correctly.
+
+## Deploying (Vercel + Neon)
+
+1. Create a free Postgres database on [Neon](https://neon.tech) and copy its connection string.
+2. Import this repo on [Vercel](https://vercel.com/new). Add env vars: `DATABASE_URL` (Neon string), `SESSION_SECRET` (long random string), `APP_URL` (your Vercel URL), `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, and optionally `SMTP_*`.
+3. Deploy. The build runs `prisma migrate deploy`, so tables are created automatically.
+4. Load demo data once from your machine: `DATABASE_URL=<neon string> npm run db:seed`.
 
 ## Database schema
 
@@ -168,7 +175,7 @@ Indexes: `Registration(eventId, email)` unique, `Registration(eventId, createdAt
 
 ## Known issues
 
-- Uploaded files are on local disk, which serverless hosts such as Vercel wipe between deploys. Use a host with a disk (Render, Railway) or swap `saveImage` for S3/Cloudinary.
+- Images are kept in Postgres, which is fine at this scale but wasteful for large media; S3/Cloudinary would be next.
 - No email verification for organizations, and no password reset.
 - The builder's live preview is a scaled desktop render; use "Full page" to check mobile.
 

@@ -127,3 +127,13 @@ model Registration {
   @@index([eventId, createdAt])
   @@index([ticketId])
 }
+
+// Uploaded images (logos, banners, speaker photos) live in the database, not on disk,
+// so the app runs on serverless hosts (Vercel) where the filesystem is wiped on every deploy.
+model Upload {
+  id        String   @id @default(cuid())
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
