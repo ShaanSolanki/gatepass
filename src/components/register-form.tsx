@@ -32,7 +32,7 @@ export function RegisterForm({ slug, fields, tickets, open, closedText, accent, 
   }
 
   return (
-    <div className="border-2 p-5 sm:p-7" style={{ borderColor: "var(--fg)", background: "var(--card)" }}>
+    <div className="border-2 p-5 sm:p-7 [&_.field]:border-[color:var(--line)] [&_.field]:bg-[color:var(--bg)] [&_.field]:text-[color:var(--fg)]" style={{ borderColor: "var(--fg)", background: "var(--card)" }}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-3xl font-extrabold uppercase leading-none tracking-tight [font-stretch:70%]">Register</h2>
         <span className="font-mono text-[11px] uppercase tracking-[0.1em]" style={{ color: "var(--mute)" }}>Free</span>

@@ -9,6 +9,7 @@ import { Empty, Notice } from "@/components/ui";
 import { readPage } from "@/lib/page";
 import { EventActions } from "./actions";
 import { CopyLink } from "./copy-link";
+import { DailyChart } from "@/components/daily-chart";
 
 const PAGE_SIZE = 50;
 
@@ -29,6 +30,20 @@ export default async function EventOverview({ params, searchParams }: {
     db.registration.count({ where: participantWhere(id, filter) }),
     findParticipants(id, filter, PAGE_SIZE, (pageNo - 1) * PAGE_SIZE),
   ]);
+  // Registrations per day (IST) from the first registration to today, with empty days filled in.
+  const perDay = await db.$queryRaw<{ day: Date; n: bigint }[]>`
+    SELECT date_trunc('day', "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata') AS day, count(*) AS n
+    FROM "Registration" WHERE "eventId" = ${id} GROUP BY 1 ORDER BY 1`;
+  const days: { day: string; n: number }[] = [];
+  if (perDay.length) {
+    const counts = new Map(perDay.map((r) => [r.day.toISOString().slice(0, 10), Number(r.n)]));
+    const start = new Date(perDay[0].day.toISOString().slice(0, 10) + "T00:00:00Z");
+    const end = new Date(new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10) + "T00:00:00Z");
+    for (let d = start; d <= end && days.length < 90; d = new Date(d.getTime() + 86_400_000)) {
+      const k = d.toISOString().slice(0, 10);
+      days.push({ day: k, n: counts.get(k) ?? 0 });
+    }
+  }
   const withCount = tickets.map((t) => ({ ...t, taken: t._count.registrations }));
   const avail = availability(event, withCount);
   const page = readPage(event.page);
@@ -38,7 +53,7 @@ export default async function EventOverview({ params, searchParams }: {
 
   const checklist = [
     ["Details", true, "details"],
-    ["Landing page", page.sections.length > 0, "page"],
+    ["Landing page", page.sections.length > 0, "landing"],
     ["Registration form", fieldsCount > 0, "form"],
     ["Tickets", tickets.length > 0, "tickets"],
     ["Published", event.status === "PUBLISHED", ""],
@@ -48,7 +63,7 @@ export default async function EventOverview({ params, searchParams }: {
     <div className="space-y-12">
       {sp.created ? (
         <Notice tone="ok">
-          Draft created. Next: shape the <Link className="underline" href={`/dashboard/events/${id}/page`}>landing page</Link>, check the{" "}
+          Draft created. Next: shape the <Link className="underline" href={`/dashboard/events/${id}/landing`}>landing page</Link>, check the{" "}
           <Link className="underline" href={`/dashboard/events/${id}/form`}>form</Link> and <Link className="underline" href={`/dashboard/events/${id}/tickets`}>tickets</Link>, then publish.
         </Notice>
       ) : null}
@@ -86,6 +101,12 @@ export default async function EventOverview({ params, searchParams }: {
               );
             })}
           </ul>
+          {days.length ? (
+            <div className="mt-8">
+              <h3 className="label mb-2">Registrations per day</h3>
+              <DailyChart days={days} />
+            </div>
+          ) : null}
           {!avail.open ? <p className="mt-4 font-mono text-[12px] uppercase tracking-[0.06em] text-hold">Public page says: {CLOSED_COPY[avail.reason]}</p> : null}
         </section>
 
