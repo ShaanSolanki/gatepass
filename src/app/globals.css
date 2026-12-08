@@ -2,20 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@layer base {
+  html { background: #F2EFE8; color: #151412; }
+  body { @apply font-sans text-[15px] leading-relaxed antialiased; }
+  ::selection { background: #151412; color: #F2EFE8; }
+  :focus-visible { outline: 2px solid #D23A1F; outline-offset: 2px; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer components {
+  /* Small uppercase mono caption used for every field label and table header */
+  .label { @apply font-mono text-label uppercase text-ink-mute; }
+
+  .field {
+    @apply block w-full border border-ink/25 bg-sheet px-3 py-2 text-[15px] text-ink placeholder:text-ink-faint;
+    @apply hover:border-ink/50 focus:border-ink focus:outline-none;
   }
-}
+  .field[aria-invalid="true"] { @apply border-signal; }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 border border-ink px-4 py-2 font-mono text-[12px] uppercase tracking-[0.08em];
+    @apply transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply btn bg-ink text-paper hover:border-signal hover:bg-signal; }
+  .btn-ghost { @apply btn bg-transparent text-ink hover:bg-ink hover:text-paper; }
+  .btn-danger { @apply btn border-signal bg-transparent text-signal hover:bg-signal hover:text-paper; }
+  .btn-sm { @apply px-2.5 py-1 text-[11px]; }
+
+  /* Ticket stub: dashed perforation plus two punched notches */
+  .stub { @apply relative border border-ink bg-sheet; }
+  .stub::before, .stub::after {
+    content: ""; position: absolute; left: 4.5rem; width: 14px; height: 14px;
+    border-radius: 9999px; background: #F2EFE8; border: 1px solid #151412; transform: translateX(-50%);
+  }
+  .stub::before { top: -8px; clip-path: inset(50% 0 0 0); }
+  .stub::after { bottom: -8px; clip-path: inset(0 0 50% 0); }
+  .stub-perf { @apply absolute bottom-2 top-2 border-l border-dashed border-ink/40; left: 4.5rem; }
 }

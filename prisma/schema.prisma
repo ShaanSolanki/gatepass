@@ -92,7 +92,7 @@ model FormField {
   minValue  Float?
   maxValue  Float?
   position  Int
-  locked    Boolean   @default(false)
+  systemKey String?   // "name" | "email" | "phone": built-in fields that cannot be deleted
 
   @@index([eventId, position])
 }
