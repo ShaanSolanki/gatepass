@@ -21,7 +21,7 @@ export default async function Preview({ params }: { params: Promise<{ id: string
       banner={
         <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-ink px-5 py-2 font-mono text-[12px] uppercase tracking-[0.08em] text-paper">
           <span>Preview · {event.status === "PUBLISHED" ? "this page is live" : "not public yet"}</span>
-          <Link href={`/dashboard/events/${event.id}/page`} className="underline underline-offset-2">Back to editor</Link>
+          <Link href={`/dashboard/events/${event.id}/landing`} className="underline underline-offset-2">Back to editor</Link>
         </div>
       }
       formSlot={<RegisterForm slug={event.slug} fields={fields} tickets={tickets} open accent={page.theme.accent} preview />}

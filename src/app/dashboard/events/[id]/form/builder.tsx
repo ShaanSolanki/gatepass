@@ -44,7 +44,13 @@ export function FormBuilder({ eventId, initial, hasRegistrations }: { eventId: s
       if (HAS_OPTIONS.has(f.type) && f.options.filter((o) => o.trim()).length < 2) return setMsg({ tone: "error", text: `"${f.label}" needs at least two options.` });
     }
     start(async () => {
-      const r = await saveForm(eventId, JSON.stringify(fields.map(({ key: _k, ...f }) => ({ ...f, id: f.id || undefined, options: f.options.map((o) => o.trim()).filter(Boolean) }))));
+      // Send only what the server stores: drop the client-only `key`, and leave id empty for new fields.
+      const payload = fields.map((f) => ({
+        id: f.id || undefined, label: f.label, type: f.type, required: f.required, systemKey: f.systemKey,
+        options: f.options.map((o) => o.trim()).filter(Boolean),
+        minLength: f.minLength, maxLength: f.maxLength, minValue: f.minValue, maxValue: f.maxValue,
+      }));
+      const r = await saveForm(eventId, JSON.stringify(payload));
       if (r?.error) return setMsg({ tone: "error", text: r.error });
       if (Array.isArray(r?.data)) setFields((r.data as FieldDef[]).map((f) => ({ ...f, key: f.id })));
       setDirty(false);

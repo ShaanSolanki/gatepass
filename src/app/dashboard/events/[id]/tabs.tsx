@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   ["", "Overview"],
-  ["/page", "Landing page"],
+  ["/landing", "Landing page"],
   ["/form", "Registration form"],
   ["/tickets", "Tickets"],
   ["/details", "Details"],
